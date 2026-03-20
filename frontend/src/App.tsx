@@ -9,7 +9,6 @@ import { AppLayout } from './components/layout/AppLayout'
 import { LoginPage } from './pages/LoginPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DocumentListPage } from './pages/DocumentListPage'
-import { DocumentNewPage } from './pages/DocumentNewPage'
 import { DocumentFormPage } from './pages/DocumentFormPage'
 import { DocumentDetailPage } from './pages/DocumentDetailPage'
 import { NotificationListPage } from './pages/NotificationListPage'
@@ -48,7 +47,6 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/documents" element={<DocumentListPage />} />
-              <Route path="/documents/new" element={<DocumentNewPage />} />
               <Route path="/documents/create/:docType" element={<DocumentFormPage />} />
               <Route path="/documents/:docId" element={<DocumentDetailPage />} />
               <Route path="/documents/:docId/edit" element={<DocumentFormPage />} />

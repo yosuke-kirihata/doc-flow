@@ -6,7 +6,7 @@ import { useUsers } from '../hooks/use-users'
 const DRAFT_KEY = 'docflow_draft'
 
 export function DocumentFormPage() {
-  const { docType, docId } = useParams<{ docType?: string; docId?: string }>()
+  const { docType: docTypeParam, docId } = useParams<{ docType?: string; docId?: string }>()
   const navigate = useNavigate()
   const isEditing = !!docId
 
@@ -33,10 +33,10 @@ export function DocumentFormPage() {
   // Draft auto-save to localStorage
   useEffect(() => {
     if (!isEditing) {
-      const draft = { title, formData, reviewerId, approverId, docType }
+      const draft = { title, formData, reviewerId, approverId, docType: docTypeParam }
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
     }
-  }, [title, formData, reviewerId, approverId, docType, isEditing])
+  }, [title, formData, reviewerId, approverId, docTypeParam, isEditing])
 
   // Restore draft on mount (new document only)
   useEffect(() => {
@@ -45,7 +45,7 @@ export function DocumentFormPage() {
       if (raw) {
         try {
           const draft = JSON.parse(raw)
-          if (draft.docType === docType) {
+          if (draft.docType === docTypeParam) {
             setTitle(draft.title ?? '')
             setFormData(draft.formData ?? {})
             setReviewerId(draft.reviewerId ?? '')
@@ -56,11 +56,11 @@ export function DocumentFormPage() {
         }
       }
     }
-  }, [isEditing, docType])
+  }, [isEditing, docTypeParam])
 
   const reviewers = users?.filter((u) => u.roles.includes('reviewer')) ?? []
   const approvers = users?.filter((u) => u.roles.includes('approver')) ?? []
-  const currentDocType = docType ?? existingDoc?.doc_type ?? 'report'
+  const currentDocType = docTypeParam ?? existingDoc?.doc_type ?? 'report'
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -97,14 +97,9 @@ export function DocumentFormPage() {
         >
           ← 戻る
         </button>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">
-            {isEditing ? '書類の編集' : '新規書類作成'}
-          </h1>
-          <p className="text-xs text-gray-400 mt-0.5">
-            {currentDocType === 'estimate' ? '工数見積書' : '作業報告書'}
-          </p>
-        </div>
+        <h1 className="text-xl font-bold text-gray-900">
+          {isEditing ? '書類の編集' : '新規書類作成'}
+        </h1>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">

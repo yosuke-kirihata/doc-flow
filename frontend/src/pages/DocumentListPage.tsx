@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useDocuments } from '../hooks/use-documents'
 import { StatusBadge } from '../components/StatusBadge'
+import { NewDocumentButton } from '../components/NewDocumentButton'
 import type { DocumentStatus } from '../types'
 
 const STATUS_OPTIONS: { value: DocumentStatus | ''; label: string }[] = [
@@ -51,12 +52,7 @@ export function DocumentListPage() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900">書類一覧</h1>
-        <Link
-          to="/documents/new"
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm"
-        >
-          ＋ 新規作成
-        </Link>
+        <NewDocumentButton />
       </div>
 
       <div className="flex gap-2 mb-4">

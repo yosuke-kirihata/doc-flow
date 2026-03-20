@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useAuthStore } from '../stores/auth-store'
 import { useDocuments } from '../hooks/use-documents'
 import { StatusBadge } from '../components/StatusBadge'
+import { NewDocumentButton } from '../components/NewDocumentButton'
 import { getPendingActionDocs } from '../lib/dashboard'
 
 const DOC_TYPE_LABEL: Record<string, string> = {
@@ -50,14 +51,7 @@ export function DashboardPage() {
           <h1 className="text-2xl font-bold text-gray-900">ダッシュボード</h1>
           <p className="text-sm text-gray-500 mt-0.5">ようこそ、{user?.name}さん</p>
         </div>
-        {user?.roles.includes('creator') && (
-          <Link
-            to="/documents/new"
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm"
-          >
-            ＋ 新規書類作成
-          </Link>
-        )}
+        {user?.roles.includes('creator') && <NewDocumentButton />}
       </div>
 
       {/* Stats */}
