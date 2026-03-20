@@ -85,95 +85,123 @@ export function DocumentFormPage() {
     }
   }
 
+  const inputClass = 'w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition'
+
   return (
     <div className="max-w-2xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">
-        {isEditing ? '書類の編集' : '新規書類作成'}
-        <span className="ml-2 text-base text-gray-500 font-normal">
-          ({currentDocType === 'estimate' ? '見積書' : '報告書'})
-        </span>
-      </h1>
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="flex items-center gap-3 mb-6">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors"
+        >
+          ← 戻る
+        </button>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">タイトル</label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <h1 className="text-xl font-bold text-gray-900">
+            {isEditing ? '書類の編集' : '新規書類作成'}
+          </h1>
+          <p className="text-xs text-gray-400 mt-0.5">
+            {currentDocType === 'estimate' ? '工数見積書' : '作業報告書'}
+          </p>
         </div>
+      </div>
 
-        {currentDocType === 'estimate' && (
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5">
+          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">基本情報</h2>
+
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">見積金額</label>
+            <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
+              タイトル <span className="text-red-500 normal-case font-normal">*</span>
+            </label>
             <input
               type="text"
-              value={formData['amount'] ?? ''}
-              onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="例: 100000"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              placeholder="書類のタイトルを入力"
+              className={inputClass}
             />
           </div>
-        )}
 
-        {currentDocType === 'report' && (
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">報告内容</label>
-            <textarea
-              value={formData['content'] ?? ''}
-              onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-              rows={5}
-              className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-        )}
+          {currentDocType === 'estimate' && (
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">見積金額</label>
+              <input
+                type="text"
+                value={formData['amount'] ?? ''}
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                className={inputClass}
+                placeholder="例: 100000"
+              />
+            </div>
+          )}
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">検討者</label>
-          <select
-            value={reviewerId}
-            onChange={(e) => setReviewerId(e.target.value)}
-            className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">選択してください</option>
-            {reviewers.map((u) => (
-              <option key={u.id} value={u.id}>{u.name}</option>
-            ))}
-          </select>
+          {currentDocType === 'report' && (
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">報告内容</label>
+              <textarea
+                value={formData['content'] ?? ''}
+                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                rows={5}
+                placeholder="報告内容を入力してください"
+                className={inputClass}
+              />
+            </div>
+          )}
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">承認者</label>
-          <select
-            value={approverId}
-            onChange={(e) => setApproverId(e.target.value)}
-            className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">選択してください</option>
-            {approvers.map((u) => (
-              <option key={u.id} value={u.id}>{u.name}</option>
-            ))}
-          </select>
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5">
+          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">担当者</h2>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">検討者</label>
+            <select
+              value={reviewerId}
+              onChange={(e) => setReviewerId(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">選択してください</option>
+              {reviewers.map((u) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">承認者</label>
+            <select
+              value={approverId}
+              onChange={(e) => setApproverId(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">選択してください</option>
+              {approvers.map((u) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {(createDoc.error || updateDoc.error) && (
-          <p className="text-sm text-red-600">保存に失敗しました。もう一度お試しください。</p>
+          <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">
+            保存に失敗しました。もう一度お試しください。
+          </div>
         )}
 
         <div className="flex gap-3">
           <button
             type="submit"
             disabled={createDoc.isPending || updateDoc.isPending}
-            className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+            className="bg-blue-600 text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-sm"
           >
             {createDoc.isPending || updateDoc.isPending ? '保存中...' : '保存'}
           </button>
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="border border-gray-300 px-6 py-2 rounded hover:bg-gray-50"
+            className="border border-gray-200 px-6 py-2.5 rounded-xl text-sm hover:bg-gray-50 transition-colors"
           >
             キャンセル
           </button>

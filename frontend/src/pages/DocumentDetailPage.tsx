@@ -5,7 +5,7 @@ import { useAuthStore } from '../stores/auth-store'
 import { StatusBadge } from '../components/StatusBadge'
 import { RejectModal } from './RejectModal'
 import { getAvailableActions } from '../lib/document-actions'
-import type { DocumentActionsContext, ActionType } from '../types'
+import type { DocumentActionsContext, ActionType, DocumentStatus } from '../types'
 
 type ModalType = 'review_reject' | 'final_reject' | null
 
@@ -17,6 +17,63 @@ const ACTION_LABELS: Record<string, string> = {
   final_approve: '最終承認',
   final_reject: '最終差し戻し',
   revise: '修正申請',
+}
+
+const WORKFLOW_STEPS: { status: DocumentStatus; label: string }[] = [
+  { status: 'draft', label: '下書き' },
+  { status: 'reviewing', label: '検討中' },
+  { status: 'pending_approval', label: '承認待ち' },
+  { status: 'approved', label: '承認済み' },
+]
+
+function WorkflowProgress({ status }: { status: DocumentStatus }) {
+  const isRejected = status === 'rejected'
+  const currentIndex = isRejected ? -1 : WORKFLOW_STEPS.findIndex((s) => s.status === status)
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-6 py-5 mb-6">
+      <div className="flex items-center justify-between">
+        {WORKFLOW_STEPS.map((step, i) => {
+          const isDone = !isRejected && i < currentIndex
+          const isCurrent = !isRejected && i === currentIndex
+          return (
+            <div key={step.status} className="flex items-center flex-1">
+              <div className="flex flex-col items-center">
+                <div
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                    isDone
+                      ? 'bg-emerald-500 text-white'
+                      : isCurrent
+                        ? 'bg-blue-600 text-white ring-4 ring-blue-100'
+                        : 'bg-gray-100 text-gray-400'
+                  }`}
+                >
+                  {isDone ? '✓' : i + 1}
+                </div>
+                <span
+                  className={`text-xs mt-1.5 font-medium whitespace-nowrap ${
+                    isDone ? 'text-emerald-600' : isCurrent ? 'text-blue-700' : 'text-gray-400'
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </div>
+              {i < WORKFLOW_STEPS.length - 1 && (
+                <div
+                  className={`flex-1 h-0.5 mx-2 mb-5 transition-colors ${
+                    isDone ? 'bg-emerald-400' : 'bg-gray-100'
+                  }`}
+                />
+              )}
+            </div>
+          )
+        })}
+      </div>
+      {isRejected && (
+        <p className="text-xs text-red-600 font-medium mt-3 text-center">差し戻されました — 修正して再提出してください</p>
+      )}
+    </div>
+  )
 }
 
 export function DocumentDetailPage() {
@@ -109,53 +166,56 @@ export function DocumentDetailPage() {
     final_reject: 'bg-red-600 text-white hover:bg-red-700',
   }
 
+  const DOC_TYPE_LABEL: Record<string, string> = { estimate: '工数見積書', report: '作業報告書' }
+
   return (
     <div>
-      <div className="flex items-center gap-4 mb-6">
-        <button onClick={() => navigate(-1)} className="text-gray-500 hover:text-gray-700">
+      <div className="flex items-center gap-3 mb-6">
+        <button
+          onClick={() => navigate(-1)}
+          className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors"
+        >
           ← 戻る
         </button>
-        <h1 className="text-2xl font-bold text-gray-900 flex-1">{doc.title}</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl font-bold text-gray-900 truncate">{doc.title}</h1>
+          <p className="text-xs text-gray-400 mt-0.5">{DOC_TYPE_LABEL[doc.doc_type] ?? doc.doc_type} · v{doc.revision}</p>
+        </div>
         <StatusBadge status={doc.status} />
       </div>
 
-      <div className="bg-white rounded-lg shadow p-6 mb-6">
-        <dl className="grid grid-cols-2 gap-4 text-sm">
+      <WorkflowProgress status={doc.status} />
+
+      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 mb-6">
+        <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">書類情報</h2>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <div>
-            <dt className="text-gray-500">書類種別</dt>
-            <dd className="font-medium">{doc.doc_type}</dd>
+            <dt className="text-gray-400 text-xs mb-0.5">作成者</dt>
+            <dd className="font-medium text-gray-900">{doc.creator_name ?? '-'}</dd>
           </div>
           <div>
-            <dt className="text-gray-500">作成者</dt>
-            <dd className="font-medium">{doc.creator_name ?? '-'}</dd>
+            <dt className="text-gray-400 text-xs mb-0.5">検討者</dt>
+            <dd className="font-medium text-gray-900">{doc.reviewer_name ?? '-'}</dd>
           </div>
           <div>
-            <dt className="text-gray-500">検討者</dt>
-            <dd className="font-medium">{doc.reviewer_name ?? '-'}</dd>
+            <dt className="text-gray-400 text-xs mb-0.5">承認者</dt>
+            <dd className="font-medium text-gray-900">{doc.approver_name ?? '-'}</dd>
           </div>
           <div>
-            <dt className="text-gray-500">承認者</dt>
-            <dd className="font-medium">{doc.approver_name ?? '-'}</dd>
-          </div>
-          <div>
-            <dt className="text-gray-500">改訂番号</dt>
-            <dd className="font-medium">v{doc.revision}</dd>
-          </div>
-          <div>
-            <dt className="text-gray-500">更新日時</dt>
-            <dd className="font-medium">{new Date(doc.updated_at).toLocaleString('ja-JP')}</dd>
+            <dt className="text-gray-400 text-xs mb-0.5">更新日時</dt>
+            <dd className="font-medium text-gray-900">{new Date(doc.updated_at).toLocaleString('ja-JP')}</dd>
           </div>
         </dl>
       </div>
 
       {Object.keys(doc.form_data).length > 0 && (
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <h2 className="font-semibold text-gray-900 mb-3">フォームデータ</h2>
-          <dl className="space-y-2 text-sm">
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 mb-6">
+          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">書類内容</h2>
+          <dl className="space-y-3 text-sm">
             {Object.entries(doc.form_data).map(([key, value]) => (
-              <div key={key} className="flex gap-2">
-                <dt className="text-gray-500 w-32 shrink-0">{key}</dt>
-                <dd className="font-medium">{String(value)}</dd>
+              <div key={key} className="flex gap-4">
+                <dt className="text-gray-400 text-xs mt-0.5 w-24 shrink-0">{key}</dt>
+                <dd className="font-medium text-gray-900 whitespace-pre-wrap">{String(value)}</dd>
               </div>
             ))}
           </dl>
@@ -163,20 +223,30 @@ export function DocumentDetailPage() {
       )}
 
       {doc.approval_histories.length > 0 && (
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <h2 className="font-semibold text-gray-900 mb-3">承認履歴</h2>
-          <ul className="space-y-3">
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 mb-6">
+          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">承認履歴</h2>
+          <ul className="space-y-4">
             {doc.approval_histories.map((h) => (
-              <li key={h.id} className="text-sm border-l-2 border-gray-200 pl-3">
-                <span className="font-medium">{h.actor_name}</span>
-                <span className="text-gray-500 ml-2">{ACTION_LABELS[h.action] ?? h.action}</span>
-                {h.action === 'self_review' && (
-                  <span className="ml-1 text-xs bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded">
-                    自己検討
-                  </span>
-                )}
-                <span className="text-gray-400 ml-2">{new Date(h.acted_at).toLocaleString('ja-JP')}</span>
-                {h.comment && <p className="text-gray-600 mt-1">{h.comment}</p>}
+              <li key={h.id} className="flex gap-3 text-sm">
+                <div className="flex flex-col items-center">
+                  <div className="w-2 h-2 rounded-full bg-gray-300 mt-1.5 shrink-0" />
+                  <div className="w-px flex-1 bg-gray-100 mt-1" />
+                </div>
+                <div className="flex-1 pb-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium text-gray-900">{h.actor_name}</span>
+                    <span className="text-gray-500 text-xs">{ACTION_LABELS[h.action] ?? h.action}</span>
+                    {h.action === 'self_review' && (
+                      <span className="text-xs bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded ring-1 ring-amber-200">
+                        自己検討
+                      </span>
+                    )}
+                    <span className="text-gray-400 text-xs ml-auto">{new Date(h.acted_at).toLocaleString('ja-JP')}</span>
+                  </div>
+                  {h.comment && (
+                    <p className="text-gray-600 mt-1.5 bg-gray-50 rounded-lg px-3 py-2 text-xs">{h.comment}</p>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -184,16 +254,18 @@ export function DocumentDetailPage() {
       )}
 
       {actionError && (
-        <p className="text-sm text-red-600 mb-3">{actionError}</p>
+        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-4">
+          {actionError}
+        </div>
       )}
 
       {actions.length > 0 && (
-        <div className="flex gap-3">
+        <div className="flex gap-3 pt-2">
           {actions.map((action) => (
             <button
               key={action}
               onClick={() => handleAction(action)}
-              className={`px-4 py-2 rounded ${actionStyles[action]}`}
+              className={`px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${actionStyles[action]}`}
             >
               {actionLabels[action]}
             </button>
