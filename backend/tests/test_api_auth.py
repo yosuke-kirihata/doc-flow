@@ -30,3 +30,19 @@ class TestLogin:
     def test_unauthenticated_request_returns_401(self, client):
         resp = client.get("/api/documents")
         assert resp.status_code == 401
+
+
+class TestMe:
+    def test_get_me_returns_current_user(self, client):
+        user_id = create_user(client, "Alice", "alice@test.com", "pass", ["creator", "reviewer"])
+        token = login(client, "alice@test.com", "pass")
+        resp = client.get("/api/auth/me", headers=auth_header(token))
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["email"] == "alice@test.com"
+        assert data["name"] == "Alice"
+        assert set(data["roles"]) == {"creator", "reviewer"}
+
+    def test_get_me_requires_auth(self, client):
+        resp = client.get("/api/auth/me")
+        assert resp.status_code == 401
