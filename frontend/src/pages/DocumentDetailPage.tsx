@@ -9,6 +9,16 @@ import type { DocumentActionsContext, ActionType } from '../types'
 
 type ModalType = 'review_reject' | 'final_reject' | null
 
+const ACTION_LABELS: Record<string, string> = {
+  submit: '提出',
+  review_approve: '検討承認',
+  self_review: '検討承認',
+  review_reject: '検討差し戻し',
+  final_approve: '最終承認',
+  final_reject: '最終差し戻し',
+  revise: '修正申請',
+}
+
 export function DocumentDetailPage() {
   const { docId } = useParams<{ docId: string }>()
   const navigate = useNavigate()
@@ -159,7 +169,12 @@ export function DocumentDetailPage() {
             {doc.approval_histories.map((h) => (
               <li key={h.id} className="text-sm border-l-2 border-gray-200 pl-3">
                 <span className="font-medium">{h.actor_name}</span>
-                <span className="text-gray-500 ml-2">{h.action}</span>
+                <span className="text-gray-500 ml-2">{ACTION_LABELS[h.action] ?? h.action}</span>
+                {h.action === 'self_review' && (
+                  <span className="ml-1 text-xs bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded">
+                    自己検討
+                  </span>
+                )}
                 <span className="text-gray-400 ml-2">{new Date(h.acted_at).toLocaleString('ja-JP')}</span>
                 {h.comment && <p className="text-gray-600 mt-1">{h.comment}</p>}
               </li>
