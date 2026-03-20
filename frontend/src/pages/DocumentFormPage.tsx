@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useCreateDocument, useDocument, useUpdateDocument } from '../hooks/use-documents'
 import { useUsers } from '../hooks/use-users'
@@ -62,14 +62,14 @@ export function DocumentFormPage() {
   const approvers = users?.filter((u) => u.roles.includes('approver')) ?? []
   const currentDocType = docType ?? existingDoc?.doc_type ?? 'report'
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (isEditing) {
       await updateDoc.mutateAsync({
         title,
         form_data: formData,
-        reviewer_id: reviewerId,
-        approver_id: approverId,
+        reviewer_id: reviewerId || null,
+        approver_id: approverId || null,
       })
       navigate(`/documents/${docId}`)
     } else {
@@ -77,8 +77,8 @@ export function DocumentFormPage() {
         title,
         doc_type: currentDocType,
         form_data: formData,
-        reviewer_id: reviewerId,
-        approver_id: approverId,
+        reviewer_id: reviewerId || null,
+        approver_id: approverId || null,
       })
       localStorage.removeItem(DRAFT_KEY)
       navigate(`/documents/${doc.id}`)

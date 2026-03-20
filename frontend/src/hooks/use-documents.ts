@@ -30,8 +30,8 @@ export function useCreateDocument() {
       title: string
       doc_type: string
       form_data: Record<string, unknown>
-      reviewer_id: string
-      approver_id: string
+      reviewer_id: string | null
+      approver_id: string | null
     }) => {
       const resp = await apiClient.post<Document>('/documents', data)
       return resp.data
@@ -48,8 +48,8 @@ export function useUpdateDocument(id: string) {
     mutationFn: async (data: {
       title?: string
       form_data?: Record<string, unknown>
-      reviewer_id?: string
-      approver_id?: string
+      reviewer_id?: string | null
+      approver_id?: string | null
     }) => {
       const resp = await apiClient.put<Document>(`/documents/${id}`, data)
       return resp.data

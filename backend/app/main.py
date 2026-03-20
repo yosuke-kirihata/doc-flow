@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import Base, init_db
-from app.api.v1 import auth, documents, notifications, users
+from app.api.v1 import auth, documents, notifications, users, seed
 
 app = FastAPI(title="DocFlow API", version="0.1.0")
 
@@ -19,6 +19,7 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(documents.router, prefix="/api")
 app.include_router(notifications.router, prefix="/api")
 app.include_router(users.router, prefix="/api")
+app.include_router(seed.router, prefix="/api")
 
 
 @app.on_event("startup")

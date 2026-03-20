@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
     PDF_OUTPUT_DIR: str = "/tmp/pdfs"
     TEMPLATE_DIR: str = "/app/templates"
+    ENV: str = "development"
 
     class Config:
         env_file = ".env"
