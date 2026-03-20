@@ -81,8 +81,8 @@ test.describe('書類一覧ジャーニー', () => {
     // 書類のタイトルがリンクとして表示されること
     await expect(page.locator(`text=E2E テスト書類`)).toBeVisible()
 
-    // 書類種別が表示されること
-    await expect(page.locator('td', { hasText: 'report' }).first()).toBeVisible()
+    // 書類種別が日本語で表示されること
+    await expect(page.locator('td', { hasText: '作業報告書' }).first()).toBeVisible()
 
     await page.screenshot({ path: 'playwright-report/02-document-list-with-docs.png' })
   })

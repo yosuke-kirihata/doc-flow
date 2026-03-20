@@ -200,24 +200,21 @@ test.describe('差し戻しフロー', () => {
 
     await expect(page.locator('[data-status="rejected"]')).toBeVisible()
 
-    // rejected 状態では revise（再起動）アクションが表示される想定
-    // バックエンドは POST /documents/:id/revise で draft に戻す
-    // フロントエンドが revise ボタンを持つかどうかは document-actions.ts に依存するため
-    // ここでは「編集」ボタン経由で編集できることを確認する
-    const editButton = page.locator('button', { hasText: '編集' })
-    if (await editButton.isVisible()) {
-      await Promise.all([
-        page.waitForURL(`**/documents/${docId}/edit`),
-        editButton.click(),
-      ])
-      expect(page.url()).toContain(`/documents/${docId}/edit`)
-      await page.screenshot({ path: 'playwright-report/05-rejected-edit.png' })
-    } else {
-      // revise ボタンが直接表示される場合
-      const reviseButton = page.locator('button', { hasText: /再提出|修正して再提出|revise/i })
-      await expect(reviseButton).toBeVisible()
-      await page.screenshot({ path: 'playwright-report/05-rejected-revise.png' })
-    }
+    // rejected 状態では「編集」と「提出」ボタンが両方表示される
+    await expect(page.locator('button', { hasText: '編集' })).toBeVisible()
+    await expect(page.locator('button', { hasText: '提出' })).toBeVisible()
+
+    // 「提出」ボタンで直接再提出できる
+    await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes(`/documents/${docId}/submit`) && res.status() === 200,
+      ),
+      page.locator('button', { hasText: '提出' }).click(),
+    ])
+
+    // ステータスが reviewing に戻ること
+    await expect(page.locator('[data-status="reviewing"]')).toBeVisible()
+    await page.screenshot({ path: 'playwright-report/05-rejected-resubmit.png' })
   })
 
   test('最終差し戻し: approver が差し戻すとステータスが rejected になる', async ({
