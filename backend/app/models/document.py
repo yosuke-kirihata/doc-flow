@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import Column, String, DateTime, ForeignKey, Integer, Text, Uuid
 from sqlalchemy.types import JSON
@@ -21,8 +21,8 @@ class Document(Base):
     form_data = Column(JSON, nullable=False, default=dict)
     pdf_path = Column(String(500), nullable=True)
     revision = Column(Integer, nullable=False, default=0)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
 
     creator = relationship("User", foreign_keys=[created_by], back_populates="created_documents")
     reviewer = relationship("User", foreign_keys=[reviewer_id], back_populates="reviewed_documents")

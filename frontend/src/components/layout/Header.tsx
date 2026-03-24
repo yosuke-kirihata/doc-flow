@@ -9,7 +9,7 @@ export function Header() {
   const { pathname } = useLocation()
 
   const navLink = (to: string, label: string) => {
-    const isActive = pathname === to || pathname.startsWith(to + '/')
+    const isActive = pathname === to
     return (
       <Link
         to={to}

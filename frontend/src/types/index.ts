@@ -61,7 +61,6 @@ export interface Document {
 
 export interface Notification {
   id: string
-  user_id: string
   document_id: string
   message: string
   is_read: boolean

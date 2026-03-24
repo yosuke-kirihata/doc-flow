@@ -77,3 +77,10 @@ docker-compose.override.yml
 # ============================
 /tmp/pdfs/
 *.pdf
+*.db
+
+# ============================
+# テスト生成ファイル
+# ============================
+playwright-report/
+test-results/

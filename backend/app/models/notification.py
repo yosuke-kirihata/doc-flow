@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean, Uuid
 from sqlalchemy.orm import relationship
@@ -17,7 +17,7 @@ class Notification(Base):
     )
     message = Column(String(500), nullable=False)
     is_read = Column(Boolean, nullable=False, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
 
     user = relationship("User", back_populates="notifications")
     document = relationship("Document", back_populates="notifications")

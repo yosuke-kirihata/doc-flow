@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { useCreateDocument, useDocument, useUpdateDocument } from '../hooks/use-documents'
 import { useUsers } from '../hooks/use-users'
 
@@ -8,6 +8,8 @@ const DRAFT_KEY = 'docflow_draft'
 export function DocumentFormPage() {
   const { docType: docTypeParam, docId } = useParams<{ docType?: string; docId?: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
+  const isFresh = (location.state as { fresh?: boolean } | null)?.fresh === true
   const isEditing = !!docId
 
   const { data: existingDoc } = useDocument(docId ?? '')
@@ -38,9 +40,9 @@ export function DocumentFormPage() {
     }
   }, [title, formData, reviewerId, approverId, docTypeParam, isEditing])
 
-  // Restore draft on mount (new document only)
+  // Restore draft on mount (new document only, skip if fresh navigation)
   useEffect(() => {
-    if (!isEditing) {
+    if (!isEditing && !isFresh) {
       const raw = localStorage.getItem(DRAFT_KEY)
       if (raw) {
         try {
@@ -56,7 +58,7 @@ export function DocumentFormPage() {
         }
       }
     }
-  }, [isEditing, docTypeParam])
+  }, [isEditing, isFresh, docTypeParam])
 
   const reviewers = users?.filter((u) => u.roles.includes('reviewer')) ?? []
   const approvers = users?.filter((u) => u.roles.includes('approver')) ?? []
@@ -80,7 +82,6 @@ export function DocumentFormPage() {
         reviewer_id: reviewerId || null,
         approver_id: approverId || null,
       })
-      localStorage.removeItem(DRAFT_KEY)
       navigate(`/documents/${doc.id}`)
     }
   }

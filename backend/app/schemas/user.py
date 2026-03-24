@@ -1,15 +1,17 @@
 from datetime import datetime
-from typing import List
+from typing import List, Literal
 from uuid import UUID
 
 from pydantic import BaseModel
+
+Role = Literal["creator", "reviewer", "approver"]
 
 
 class UserCreate(BaseModel):
     name: str
     email: str
     password: str
-    roles: List[str]  # list of role strings: creator / reviewer / approver
+    roles: List[Role]
 
 
 class UserResponse(BaseModel):
@@ -24,4 +26,4 @@ class UserResponse(BaseModel):
 
 
 class RoleUpdate(BaseModel):
-    roles: List[str]
+    roles: List[Role]

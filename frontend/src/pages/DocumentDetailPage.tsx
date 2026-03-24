@@ -13,9 +13,9 @@ const ACTION_LABELS: Record<string, string> = {
   submit: '提出',
   review_approve: '検討承認',
   self_review: '検討承認',
-  review_reject: '検討差し戻し',
+  review_reject: '差し戻し',
   final_approve: '最終承認',
-  final_reject: '最終差し戻し',
+  final_reject: '差し戻し',
   revise: '修正申請',
 }
 
@@ -152,9 +152,9 @@ export function DocumentDetailPage() {
     edit: '編集',
     submit: '提出',
     review_approve: '検討承認',
-    review_reject: '検討差し戻し',
+    review_reject: '差し戻し',
     final_approve: '最終承認',
-    final_reject: '最終差し戻し',
+    final_reject: '差し戻し',
   }
 
   const actionStyles: Record<ActionType, string> = {

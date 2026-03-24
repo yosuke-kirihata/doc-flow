@@ -54,6 +54,8 @@ class NotificationService:
 
     def on_revise(self, doc) -> list[NotificationSpec]:
         """修正申請時 → 検討者へ通知（再度フローが始まるため）"""
+        if not doc.reviewer_id:
+            return []
         return [NotificationSpec(
             user_id=doc.reviewer_id,
             document_id=doc.id,

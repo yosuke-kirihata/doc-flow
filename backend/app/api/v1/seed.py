@@ -1,8 +1,9 @@
 """
 開発・E2Eテスト用シードエンドポイント。
 
-ENV=production では 404 を返す。
+ENV=production または ENV=staging では 404 を返す。
 初回の approver ユーザーを認証なしで作成するためだけに使用する。
+本番環境では必ず ENV=production を設定すること。
 """
 import uuid
 
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/seed", tags=["seed"])
 
 @router.post("", response_model=UserResponse, status_code=201)
 def seed_user(body: UserCreate, db: Session = Depends(get_db)):
-    if settings.ENV == "production":
+    if settings.ENV in ("production", "staging"):
         raise HTTPException(status_code=404, detail="Not found")
 
     existing = db.query(User).filter(User.email == body.email).first()

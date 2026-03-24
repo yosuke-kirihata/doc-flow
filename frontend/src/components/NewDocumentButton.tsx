@@ -2,8 +2,8 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 const DOC_TYPES = [
-  { value: 'report', label: '作業報告書', icon: '📋' },
-  { value: 'estimate', label: '工数見積書', icon: '💰' },
+  { value: 'report', label: '作業報告書', icon: '' },
+  { value: 'estimate', label: '工数見積書', icon: '' },
 ]
 
 export function NewDocumentButton() {
@@ -23,7 +23,7 @@ export function NewDocumentButton() {
 
   const handleSelect = (type: string) => {
     setOpen(false)
-    navigate(`/documents/create/${type}`)
+    navigate(`/documents/create/${type}`, { state: { fresh: true } })
   }
 
   return (

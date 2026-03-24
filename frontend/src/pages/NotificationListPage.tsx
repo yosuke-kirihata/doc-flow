@@ -35,7 +35,6 @@ export function NotificationListPage() {
         <div className="space-y-2">
           {data?.items.length === 0 && (
             <div className="py-16 text-center bg-white rounded-xl border border-gray-100">
-              <p className="text-2xl mb-2">🔔</p>
               <p className="text-sm text-gray-500">通知はありません</p>
             </div>
           )}

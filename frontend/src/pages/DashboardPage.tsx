@@ -93,7 +93,7 @@ export function DashboardPage() {
                 {pendingDocs.map((doc) => (
                   <Link
                     key={doc.id}
-                    to={`/documents/${doc.id}`}
+                    to={doc.status === 'draft' ? `/documents/${doc.id}/edit` : `/documents/${doc.id}`}
                     className="flex items-center justify-between bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3.5 hover:shadow-md hover:border-blue-200 transition-all group"
                   >
                     <div className="flex items-center gap-3">
@@ -122,7 +122,7 @@ export function DashboardPage() {
                 {recentDocs.map((doc) => (
                   <Link
                     key={doc.id}
-                    to={`/documents/${doc.id}`}
+                    to={doc.status === 'draft' ? `/documents/${doc.id}/edit` : `/documents/${doc.id}`}
                     className="flex items-center justify-between bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3.5 hover:shadow-md hover:border-gray-200 transition-all group"
                   >
                     <div>

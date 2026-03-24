@@ -22,7 +22,6 @@ def list_users(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    _require_approver(current_user)
     users = db.query(User).all()
     return [
         UserResponse(
@@ -71,7 +70,11 @@ def update_roles(
     current_user: User = Depends(get_current_user),
 ):
     _require_approver(current_user)
-    user = db.query(User).filter(User.id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(user_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="ユーザーが見つかりません")
+    user = db.query(User).filter(User.id == parsed_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="ユーザーが見つかりません")
     db.query(UserRole).filter(UserRole.user_id == user.id).delete()

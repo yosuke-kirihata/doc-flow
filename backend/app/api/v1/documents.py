@@ -36,9 +36,15 @@ _notif_service = NotificationService()
 
 
 def _to_response(doc: Document, db: Session) -> DocumentResponse:
+    # 承認履歴のactor_idを一括取得してN+1を防ぐ
+    actor_ids = list({h.actor_id for h in doc.approval_histories})
+    related_ids = [id for id in [doc.created_by, doc.reviewer_id, doc.approver_id] if id is not None]
+    all_ids = list(set(actor_ids + related_ids))
+    users_map = {u.id: u for u in db.query(User).filter(User.id.in_(all_ids)).all()} if all_ids else {}
+
     histories = []
     for h in doc.approval_histories:
-        actor = db.query(User).filter(User.id == h.actor_id).first()
+        actor = users_map.get(h.actor_id)
         histories.append(ApprovalHistoryResponse(
             id=h.id,
             actor_id=h.actor_id,
@@ -48,9 +54,9 @@ def _to_response(doc: Document, db: Session) -> DocumentResponse:
             acted_at=h.acted_at,
         ))
 
-    creator = db.query(User).filter(User.id == doc.created_by).first()
-    reviewer = db.query(User).filter(User.id == doc.reviewer_id).first() if doc.reviewer_id else None
-    approver = db.query(User).filter(User.id == doc.approver_id).first() if doc.approver_id else None
+    creator = users_map.get(doc.created_by)
+    reviewer = users_map.get(doc.reviewer_id) if doc.reviewer_id else None
+    approver = users_map.get(doc.approver_id) if doc.approver_id else None
 
     return DocumentResponse(
         id=doc.id,
@@ -139,6 +145,8 @@ def create_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    if not any(r.role == "creator" for r in current_user.roles):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="creator ロールが必要です")
     doc = Document(
         id=_uuid_mod.uuid4(),
         doc_type=body.doc_type,
@@ -179,6 +187,8 @@ def update_document(
         _workflow.assert_editable(doc)
     except WorkflowError as e:
         raise HTTPException(status_code=403, detail=str(e))
+    if str(doc.created_by) != str(current_user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="書類の作成者のみ編集できます")
 
     if body.title is not None:
         doc.title = body.title

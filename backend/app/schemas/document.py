@@ -1,12 +1,12 @@
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, field_validator
 
 
 class DocumentCreate(BaseModel):
-    doc_type: str  # estimate / report
+    doc_type: Literal["estimate", "report"]
     title: str
     form_data: Dict[str, Any] = {}
     reviewer_id: Optional[UUID] = None
