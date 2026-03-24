@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { useCreateDocument, useDocument, useUpdateDocument, useUploadAttachment, useDeleteAttachment, downloadAttachment } from '../hooks/use-documents'
 import { useUsers } from '../hooks/use-users'
 import { formatFileSize } from '../lib/format'
+import apiClient from '../lib/api-client'
 
 const DRAFT_KEY = 'docflow_draft'
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
@@ -36,6 +37,7 @@ export function DocumentFormPage() {
   const [approverId, setApproverId] = useState('')
   const [uploading, setUploading] = useState(false)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
 
   useEffect(() => {
     if (existingDoc) {
@@ -86,7 +88,13 @@ export function DocumentFormPage() {
       }
     }
 
-    if (!docId) return
+    if (!docId) {
+      // 新規作成時はローカルにキューイングし、保存後にアップロード
+      setPendingFiles((prev) => [...prev, ...Array.from(files)])
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+
     setUploading(true)
     try {
       for (const file of Array.from(files)) {
@@ -125,8 +133,26 @@ export function DocumentFormPage() {
         reviewer_id: reviewerId || null,
         approver_id: approverId || null,
       })
+      // 新規作成後、キューイングしたファイルをアップロード
+      if (pendingFiles.length > 0) {
+        setUploading(true)
+        try {
+          for (const file of pendingFiles) {
+            const formData = new FormData()
+            formData.append('file', file)
+            await apiClient.post(`/documents/${doc.id}/attachments`, formData, {
+              headers: { 'Content-Type': 'multipart/form-data' },
+            })
+          }
+        } catch {
+          setUploading(false)
+          setFileError('ファイルのアップロードに失敗しました。編集画面から再度お試しください。')
+          return
+        }
+        setUploading(false)
+      }
       localStorage.removeItem(DRAFT_KEY)
-      navigate(`/documents/${doc.id}/edit`)
+      navigate(`/documents/${doc.id}`)
     }
   }
 
@@ -179,88 +205,103 @@ export function DocumentFormPage() {
           </div>
         </div>
 
-        {isEditing && (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5">
-            <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">添付ファイル</h2>
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5">
+          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">添付ファイル</h2>
 
-            {canModifyAttachments && (
-              <div
-                className="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center hover:border-blue-300 transition-colors cursor-pointer"
-                onClick={() => fileInputRef.current?.click()}
-                onDragOver={(e) => { e.preventDefault(); e.stopPropagation() }}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  handleFileSelect(e.dataTransfer.files)
-                }}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept={ACCEPTED_TYPES}
-                  multiple
-                  className="hidden"
-                  onChange={(e) => handleFileSelect(e.target.files)}
-                />
-                <p className="text-2xl mb-2">📎</p>
-                <p className="text-sm text-gray-600">
-                  {uploading ? 'アップロード中...' : 'クリックまたはドラッグ＆ドロップでファイルをアップロード'}
-                </p>
-                <p className="text-xs text-gray-400 mt-1">
-                  PDF, Excel, Word, 画像（最大10MB）
-                </p>
-              </div>
-            )}
+          {canModifyAttachments && (
+            <div
+              className="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center hover:border-blue-300 transition-colors cursor-pointer"
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={(e) => { e.preventDefault(); e.stopPropagation() }}
+              onDrop={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                handleFileSelect(e.dataTransfer.files)
+              }}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPTED_TYPES}
+                multiple
+                className="hidden"
+                onChange={(e) => handleFileSelect(e.target.files)}
+              />
+              <p className="text-2xl mb-2">📎</p>
+              <p className="text-sm text-gray-600">
+                {uploading ? 'アップロード中...' : 'クリックまたはドラッグ＆ドロップでファイルをアップロード'}
+              </p>
+              <p className="text-xs text-gray-400 mt-1">
+                PDF, Excel, Word, 画像（最大10MB）
+              </p>
+            </div>
+          )}
 
-            {fileError && (
-              <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">
-                {fileError}
-              </div>
-            )}
+          {fileError && (
+            <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">
+              {fileError}
+            </div>
+          )}
 
-            {attachments.length > 0 && (
-              <ul className="divide-y divide-gray-100">
-                {attachments.map((att) => (
-                  <li key={att.id} className="flex items-center gap-3 py-3">
-                    <span className="text-lg shrink-0">{mimeIcon(att.mime_type)}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{att.file_name}</p>
-                      <p className="text-xs text-gray-400">{formatFileSize(att.file_size)}</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
+          {/* 新規作成時のキューイング済みファイル */}
+          {!isEditing && pendingFiles.length > 0 && (
+            <ul className="divide-y divide-gray-100">
+              {pendingFiles.map((file) => (
+                <li key={`${file.name}-${file.size}`} className="flex items-center gap-3 py-3">
+                  <span className="text-lg shrink-0">{mimeIcon(file.type)}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{file.name}</p>
+                    <p className="text-xs text-gray-400">{formatFileSize(file.size)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPendingFiles((prev) => prev.filter((f) => f !== file))}
+                    className="text-xs text-red-600 hover:text-red-800 px-2 py-1 rounded hover:bg-red-50 transition-colors"
+                  >
+                    削除
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {/* 編集時のサーバー上の添付ファイル */}
+          {isEditing && attachments.length > 0 && (
+            <ul className="divide-y divide-gray-100">
+              {attachments.map((att) => (
+                <li key={att.id} className="flex items-center gap-3 py-3">
+                  <span className="text-lg shrink-0">{mimeIcon(att.mime_type)}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{att.file_name}</p>
+                    <p className="text-xs text-gray-400">{formatFileSize(att.file_size)}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => downloadAttachment(docId!, att.id, att.file_name)}
+                      className="text-xs text-blue-600 hover:text-blue-800 px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+                    >
+                      ダウンロード
+                    </button>
+                    {canModifyAttachments && (
                       <button
                         type="button"
-                        onClick={() => downloadAttachment(docId!, att.id, att.file_name)}
-                        className="text-xs text-blue-600 hover:text-blue-800 px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+                        onClick={() => handleDeleteAttachment(att.id)}
+                        className="text-xs text-red-600 hover:text-red-800 px-2 py-1 rounded hover:bg-red-50 transition-colors"
                       >
-                        ダウンロード
+                        削除
                       </button>
-                      {canModifyAttachments && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAttachment(att.id)}
-                          className="text-xs text-red-600 hover:text-red-800 px-2 py-1 rounded hover:bg-red-50 transition-colors"
-                        >
-                          削除
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
 
-            {attachments.length === 0 && !canModifyAttachments && (
-              <p className="text-sm text-gray-400 text-center py-4">添付ファイルはありません</p>
-            )}
-          </div>
-        )}
-
-        {!isEditing && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-700">
-            💡 ファイルの添付は保存後に行えます。まず基本情報を入力して保存してください。
-          </div>
-        )}
+          {isEditing && attachments.length === 0 && !canModifyAttachments && (
+            <p className="text-sm text-gray-400 text-center py-4">添付ファイルはありません</p>
+          )}
+        </div>
 
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5">
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">担当者</h2>

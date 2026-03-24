@@ -16,7 +16,9 @@ async def lifespan(app: FastAPI):
     if _db.engine is None:
         init_db(settings.DATABASE_URL)
     from app.models import user, document, attachment, approval, notification  # noqa: F401
+
     Base.metadata.create_all(bind=_db.engine)
+
     # アップロードディレクトリを作成
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
     yield

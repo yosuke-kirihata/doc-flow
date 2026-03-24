@@ -1,6 +1,8 @@
 # DocFlow
 
-汎用ドキュメント承認ワークフローシステム（学習用 OSS）
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+
+汎用ドキュメント承認ワークフローシステム
 
 紙や Excel による書類回覧・押印フローを電子化します。  
 書類の種別を問わず、任意のファイルを添付して承認フローに載せられる汎用設計です。
