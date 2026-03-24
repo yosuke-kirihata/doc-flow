@@ -47,7 +47,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/documents" element={<DocumentListPage />} />
-              <Route path="/documents/create/:docType" element={<DocumentFormPage />} />
+              <Route path="/documents/create" element={<DocumentFormPage />} />
               <Route path="/documents/:docId" element={<DocumentDetailPage />} />
               <Route path="/documents/:docId/edit" element={<DocumentFormPage />} />
               <Route path="/notifications" element={<NotificationListPage />} />

@@ -155,7 +155,7 @@ function UserRow({ user }: { user: { id: string; name: string; email: string; ro
   return (
     <tr className="hover:bg-gray-50">
       <td className="px-4 py-3 font-medium">{user.name}</td>
-      <td className="px-4 py-3 text-gray-600">{user.email}</td>
+      <td className="px-4 py-3 text-gray-600">{user.email ?? '-'}</td>
       <td className="px-4 py-3">
         {editing ? (
           <div className="flex items-center gap-3">

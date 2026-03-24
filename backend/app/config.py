@@ -2,12 +2,21 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    DATABASE_URL: str = "postgresql://docflow:docflow_pass@postgres:5432/docflow"
-    SECRET_KEY: str = "change_me_in_production"
+    DATABASE_URL: str = "sqlite:///./docflow.db"
+    SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
-    PDF_OUTPUT_DIR: str = "/tmp/pdfs"
-    TEMPLATE_DIR: str = "/app/templates"
+    UPLOAD_DIR: str = "/tmp/uploads"
+    MAX_FILE_SIZE: int = 10 * 1024 * 1024  # 10MB
+    MAX_TOTAL_FILE_SIZE: int = 30 * 1024 * 1024  # 30MB
+    ALLOWED_MIME_TYPES: list[str] = [
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.ms-excel",
+        "image/png",
+        "image/jpeg",
+    ]
     ENV: str = "development"
 
     class Config:

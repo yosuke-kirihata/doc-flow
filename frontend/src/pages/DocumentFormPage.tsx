@@ -1,12 +1,22 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { useCreateDocument, useDocument, useUpdateDocument } from '../hooks/use-documents'
+import { useCreateDocument, useDocument, useUpdateDocument, useUploadAttachment, useDeleteAttachment, downloadAttachment } from '../hooks/use-documents'
 import { useUsers } from '../hooks/use-users'
+import { formatFileSize } from '../lib/format'
 
 const DRAFT_KEY = 'docflow_draft'
+const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
+const ACCEPTED_TYPES = '.pdf,.xlsx,.xls,.docx,.doc,.png,.jpg,.jpeg,.gif'
+
+function mimeIcon(mime: string) {
+  if (mime.includes('pdf')) return '📕'
+  if (mime.includes('image')) return '🖼️'
+  if (mime.includes('sheet') || mime.includes('excel')) return '📊'
+  return '📄'
+}
 
 export function DocumentFormPage() {
-  const { docType: docTypeParam, docId } = useParams<{ docType?: string; docId?: string }>()
+  const { docId } = useParams<{ docId?: string }>()
   const navigate = useNavigate()
   const location = useLocation()
   const isFresh = (location.state as { fresh?: boolean } | null)?.fresh === true
@@ -16,60 +26,94 @@ export function DocumentFormPage() {
   const { data: users } = useUsers()
   const createDoc = useCreateDocument()
   const updateDoc = useUpdateDocument(docId ?? '')
+  const uploadAttachment = useUploadAttachment(docId ?? '')
+  const deleteAttachment = useDeleteAttachment(docId ?? '')
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [title, setTitle] = useState('')
-  const [formData, setFormData] = useState<Record<string, string>>({})
+  const [description, setDescription] = useState('')
   const [reviewerId, setReviewerId] = useState('')
   const [approverId, setApproverId] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [fileError, setFileError] = useState<string | null>(null)
 
-  // Load from existing doc when editing
   useEffect(() => {
     if (existingDoc) {
       setTitle(existingDoc.title)
-      setFormData(existingDoc.form_data as Record<string, string>)
+      setDescription(existingDoc.description ?? '')
       setReviewerId(existingDoc.reviewer_id ?? '')
       setApproverId(existingDoc.approver_id ?? '')
     }
   }, [existingDoc])
 
-  // Draft auto-save to localStorage
   useEffect(() => {
     if (!isEditing) {
-      const draft = { title, formData, reviewerId, approverId, docType: docTypeParam }
+      const draft = { title, description, reviewerId, approverId }
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
     }
-  }, [title, formData, reviewerId, approverId, docTypeParam, isEditing])
+  }, [title, description, reviewerId, approverId, isEditing])
 
-  // Restore draft on mount (new document only, skip if fresh navigation)
   useEffect(() => {
     if (!isEditing && !isFresh) {
       const raw = localStorage.getItem(DRAFT_KEY)
       if (raw) {
         try {
           const draft = JSON.parse(raw)
-          if (draft.docType === docTypeParam) {
-            setTitle(draft.title ?? '')
-            setFormData(draft.formData ?? {})
-            setReviewerId(draft.reviewerId ?? '')
-            setApproverId(draft.approverId ?? '')
-          }
+          setTitle(draft.title ?? '')
+          setDescription(draft.description ?? '')
+          setReviewerId(draft.reviewerId ?? '')
+          setApproverId(draft.approverId ?? '')
         } catch {
           // ignore parse errors
         }
       }
     }
-  }, [isEditing, isFresh, docTypeParam])
+  }, [isEditing, isFresh])
 
   const reviewers = users?.filter((u) => u.roles.includes('reviewer')) ?? []
   const approvers = users?.filter((u) => u.roles.includes('approver')) ?? []
-  const currentDocType = docTypeParam ?? existingDoc?.doc_type ?? 'report'
+  const attachments = existingDoc?.attachments ?? []
+  const canModifyAttachments = !existingDoc || existingDoc.status === 'draft' || existingDoc.status === 'rejected'
 
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleFileSelect = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    setFileError(null)
+
+    for (const file of Array.from(files)) {
+      if (file.size > MAX_FILE_SIZE) {
+        setFileError(`「${file.name}」は10MBを超えています`)
+        return
+      }
+    }
+
+    if (!docId) return
+    setUploading(true)
+    try {
+      for (const file of Array.from(files)) {
+        await uploadAttachment.mutateAsync(file)
+      }
+    } catch {
+      setFileError('ファイルのアップロードに失敗しました')
+    } finally {
+      setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const handleDeleteAttachment = async (attachmentId: string) => {
+    try {
+      await deleteAttachment.mutateAsync(attachmentId)
+    } catch {
+      setFileError('ファイルの削除に失敗しました')
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (isEditing) {
       await updateDoc.mutateAsync({
         title,
-        form_data: formData,
+        description: description || null,
         reviewer_id: reviewerId || null,
         approver_id: approverId || null,
       })
@@ -77,12 +121,12 @@ export function DocumentFormPage() {
     } else {
       const doc = await createDoc.mutateAsync({
         title,
-        doc_type: currentDocType,
-        form_data: formData,
+        description: description || null,
         reviewer_id: reviewerId || null,
         approver_id: approverId || null,
       })
-      navigate(`/documents/${doc.id}`)
+      localStorage.removeItem(DRAFT_KEY)
+      navigate(`/documents/${doc.id}/edit`)
     }
   }
 
@@ -121,32 +165,102 @@ export function DocumentFormPage() {
             />
           </div>
 
-          {currentDocType === 'estimate' && (
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">見積金額</label>
-              <input
-                type="text"
-                value={formData['amount'] ?? ''}
-                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                className={inputClass}
-                placeholder="例: 100000"
-              />
-            </div>
-          )}
-
-          {currentDocType === 'report' && (
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">報告内容</label>
-              <textarea
-                value={formData['content'] ?? ''}
-                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                rows={5}
-                placeholder="報告内容を入力してください"
-                className={inputClass}
-              />
-            </div>
-          )}
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
+              説明
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={4}
+              placeholder="書類の説明を入力（任意）"
+              className={inputClass}
+            />
+          </div>
         </div>
+
+        {isEditing && (
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5">
+            <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">添付ファイル</h2>
+
+            {canModifyAttachments && (
+              <div
+                className="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center hover:border-blue-300 transition-colors cursor-pointer"
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); e.stopPropagation() }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  handleFileSelect(e.dataTransfer.files)
+                }}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={ACCEPTED_TYPES}
+                  multiple
+                  className="hidden"
+                  onChange={(e) => handleFileSelect(e.target.files)}
+                />
+                <p className="text-2xl mb-2">📎</p>
+                <p className="text-sm text-gray-600">
+                  {uploading ? 'アップロード中...' : 'クリックまたはドラッグ＆ドロップでファイルをアップロード'}
+                </p>
+                <p className="text-xs text-gray-400 mt-1">
+                  PDF, Excel, Word, 画像（最大10MB）
+                </p>
+              </div>
+            )}
+
+            {fileError && (
+              <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">
+                {fileError}
+              </div>
+            )}
+
+            {attachments.length > 0 && (
+              <ul className="divide-y divide-gray-100">
+                {attachments.map((att) => (
+                  <li key={att.id} className="flex items-center gap-3 py-3">
+                    <span className="text-lg shrink-0">{mimeIcon(att.mime_type)}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{att.file_name}</p>
+                      <p className="text-xs text-gray-400">{formatFileSize(att.file_size)}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => downloadAttachment(docId!, att.id, att.file_name)}
+                        className="text-xs text-blue-600 hover:text-blue-800 px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+                      >
+                        ダウンロード
+                      </button>
+                      {canModifyAttachments && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAttachment(att.id)}
+                          className="text-xs text-red-600 hover:text-red-800 px-2 py-1 rounded hover:bg-red-50 transition-colors"
+                        >
+                          削除
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {attachments.length === 0 && !canModifyAttachments && (
+              <p className="text-sm text-gray-400 text-center py-4">添付ファイルはありません</p>
+            )}
+          </div>
+        )}
+
+        {!isEditing && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-700">
+            💡 ファイルの添付は保存後に行えます。まず基本情報を入力して保存してください。
+          </div>
+        )}
 
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5">
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">担当者</h2>

@@ -1,9 +1,7 @@
 FROM python:3.12-slim
 
-# Install system dependencies including LibreOffice
+# Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libreoffice \
-    libreoffice-calc \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -19,8 +17,8 @@ RUN uv sync --no-dev --frozen
 # Copy application code
 COPY . .
 
-# Create PDF output directory
-RUN mkdir -p /tmp/pdfs
+# Create upload directory
+RUN mkdir -p /tmp/uploads
 
 EXPOSE 8000
 

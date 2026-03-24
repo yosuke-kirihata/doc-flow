@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useDocument, useSubmitDocument, useReviewApprove, useReviewReject, useFinalApprove, useFinalReject } from '../hooks/use-documents'
+import { useDocument, useSubmitDocument, useReviewApprove, useReviewReject, useFinalApprove, useFinalReject, downloadAttachment } from '../hooks/use-documents'
 import { useAuthStore } from '../stores/auth-store'
 import { StatusBadge } from '../components/StatusBadge'
 import { RejectModal } from './RejectModal'
 import { getAvailableActions } from '../lib/document-actions'
+import { formatFileSize } from '../lib/format'
 import type { DocumentActionsContext, ActionType, DocumentStatus } from '../types'
 
 type ModalType = 'review_reject' | 'final_reject' | null
@@ -25,6 +26,13 @@ const WORKFLOW_STEPS: { status: DocumentStatus; label: string }[] = [
   { status: 'pending_approval', label: '承認待ち' },
   { status: 'approved', label: '承認済み' },
 ]
+
+function mimeIcon(mime: string) {
+  if (mime.includes('pdf')) return '📕'
+  if (mime.includes('image')) return '🖼️'
+  if (mime.includes('sheet') || mime.includes('excel')) return '📊'
+  return '📄'
+}
 
 function WorkflowProgress({ status }: { status: DocumentStatus }) {
   const isRejected = status === 'rejected'
@@ -166,8 +174,6 @@ export function DocumentDetailPage() {
     final_reject: 'bg-red-600 text-white hover:bg-red-700',
   }
 
-  const DOC_TYPE_LABEL: Record<string, string> = { estimate: '工数見積書', report: '作業報告書' }
-
   return (
     <div>
       <div className="flex items-center gap-3 mb-6">
@@ -179,7 +185,7 @@ export function DocumentDetailPage() {
         </button>
         <div className="flex-1 min-w-0">
           <h1 className="text-xl font-bold text-gray-900 truncate">{doc.title}</h1>
-          <p className="text-xs text-gray-400 mt-0.5">{DOC_TYPE_LABEL[doc.doc_type] ?? doc.doc_type} · v{doc.revision}</p>
+          <p className="text-xs text-gray-400 mt-0.5">v{doc.revision}</p>
         </div>
         <StatusBadge status={doc.status} />
       </div>
@@ -208,17 +214,34 @@ export function DocumentDetailPage() {
         </dl>
       </div>
 
-      {Object.keys(doc.form_data).length > 0 && (
+      {doc.description && (
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 mb-6">
-          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">書類内容</h2>
-          <dl className="space-y-3 text-sm">
-            {Object.entries(doc.form_data).map(([key, value]) => (
-              <div key={key} className="flex gap-4">
-                <dt className="text-gray-400 text-xs mt-0.5 w-24 shrink-0">{key}</dt>
-                <dd className="font-medium text-gray-900 whitespace-pre-wrap">{String(value)}</dd>
-              </div>
+          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">説明</h2>
+          <p className="text-sm text-gray-700 whitespace-pre-wrap">{doc.description}</p>
+        </div>
+      )}
+
+      {doc.attachments.length > 0 && (
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 mb-6">
+          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">添付ファイル</h2>
+          <ul className="divide-y divide-gray-100">
+            {doc.attachments.map((att) => (
+              <li key={att.id} className="flex items-center gap-3 py-3">
+                <span className="text-lg shrink-0">{mimeIcon(att.mime_type)}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">{att.file_name}</p>
+                  <p className="text-xs text-gray-400">{formatFileSize(att.file_size)}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => downloadAttachment(docId!, att.id, att.file_name)}
+                  className="text-xs text-blue-600 hover:text-blue-800 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition-colors shrink-0"
+                >
+                  ダウンロード
+                </button>
+              </li>
             ))}
-          </dl>
+          </ul>
         </div>
       )}
 

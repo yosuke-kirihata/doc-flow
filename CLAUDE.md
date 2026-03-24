@@ -13,8 +13,8 @@
 |---|---|
 | フロントエンド | React + TypeScript |
 | バックエンド | 未定（Node.js / Python / Go） |
-| DB | PostgreSQL（JSONB活用） |
-| PDF生成 | openpyxl + LibreOffice headless |
+| DB | SQLite |
+| ファイルストレージ | ローカルファイルシステム（本番はS3互換を検討） |
 | 認証 | JWT |
 | インフラ | Docker / Docker Compose（Linux） |
 
@@ -22,7 +22,7 @@
 
 ## 設計上の絶対制約
 
-- 承認済み書類（`approved`）の内容変更は禁止。DBレベルで制御する
+- 承認済み書類（`approved`）の内容・添付ファイルの変更は禁止。DBレベルで制御する
 - 差し戻しは常に `draft` へ戻す。中間ステップへの差し戻しは存在しない
 - 差し戻しコメントは必須入力
 - 兼任時（creator = reviewer）でも検討ステップの記録を必ず残す（`self_review`として記録）

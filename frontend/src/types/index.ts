@@ -27,7 +27,7 @@ export interface DocumentActionsContext {
 export interface User {
   id: string
   name: string
-  email: string
+  email?: string
   roles: Role[]
 }
 
@@ -40,16 +40,24 @@ export interface ApprovalHistory {
   acted_at: string
 }
 
+export interface Attachment {
+  id: string
+  file_name: string
+  file_size: number
+  mime_type: string
+  uploaded_by: string
+  created_at: string
+}
+
 export interface Document {
   id: string
-  doc_type: string
   title: string
+  description: string | null
   status: DocumentStatus
   created_by: string
   reviewer_id: string | null
   approver_id: string | null
-  form_data: Record<string, unknown>
-  pdf_path: string | null
+  attachments: Attachment[]
   revision: number
   created_at: string
   updated_at: string

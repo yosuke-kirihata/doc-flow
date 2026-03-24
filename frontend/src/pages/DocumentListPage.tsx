@@ -14,22 +14,10 @@ const STATUS_OPTIONS: { value: DocumentStatus | ''; label: string }[] = [
   { value: 'rejected', label: '差し戻し' },
 ]
 
-const DOC_TYPE_OPTIONS = [
-  { value: '', label: 'すべての種別' },
-  { value: 'report', label: '作業報告書' },
-  { value: 'estimate', label: '工数見積書' },
-]
-
-const DOC_TYPE_LABEL: Record<string, string> = {
-  estimate: '工数見積書',
-  report: '作業報告書',
-}
-
 function SkeletonRow() {
   return (
     <tr className="animate-pulse">
       <td className="px-4 py-3.5"><div className="h-4 bg-gray-100 rounded w-3/4" /></td>
-      <td className="px-4 py-3.5"><div className="h-4 bg-gray-100 rounded w-16" /></td>
       <td className="px-4 py-3.5"><div className="h-5 bg-gray-100 rounded-full w-20" /></td>
       <td className="px-4 py-3.5"><div className="h-4 bg-gray-100 rounded w-20" /></td>
     </tr>
@@ -40,11 +28,9 @@ export function DocumentListPage() {
   const navigate = useNavigate()
   const { data: documents, isLoading, error } = useDocuments()
   const [statusFilter, setStatusFilter] = useState<DocumentStatus | ''>('')
-  const [typeFilter, setTypeFilter] = useState('')
 
   const filtered = (documents ?? []).filter((doc) => {
     if (statusFilter && doc.status !== statusFilter) return false
-    if (typeFilter && doc.doc_type !== typeFilter) return false
     return true
   })
 
@@ -66,19 +52,9 @@ export function DocumentListPage() {
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
-        <select
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          aria-label="種別で絞り込み"
-        >
-          {DOC_TYPE_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-        {(statusFilter || typeFilter) && (
+        {statusFilter && (
           <button
-            onClick={() => { setStatusFilter(''); setTypeFilter('') }}
+            onClick={() => setStatusFilter('')}
             className="text-sm text-gray-500 hover:text-gray-800 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors"
           >
             クリア
@@ -100,7 +76,6 @@ export function DocumentListPage() {
           <thead>
             <tr className="border-b border-gray-100">
               <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">タイトル</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">種別</th>
               <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">ステータス</th>
               <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">更新日</th>
             </tr>
@@ -121,7 +96,6 @@ export function DocumentListPage() {
                   className="hover:bg-gray-50 cursor-pointer transition-colors"
                 >
                   <td className="px-4 py-3.5 font-medium text-gray-900">{doc.title}</td>
-                  <td className="px-4 py-3.5 text-gray-500 text-xs">{DOC_TYPE_LABEL[doc.doc_type] ?? doc.doc_type}</td>
                   <td className="px-4 py-3.5">
                     <StatusBadge status={doc.status} />
                   </td>
@@ -137,7 +111,7 @@ export function DocumentListPage() {
           <div className="py-16 text-center">
             <p className="text-2xl mb-2">📄</p>
             <p className="text-sm text-gray-500">
-              {statusFilter || typeFilter ? 'フィルター条件に一致する書類がありません' : '書類がありません'}
+              {statusFilter ? 'フィルター条件に一致する書類がありません' : '書類がありません'}
             </p>
           </div>
         )}

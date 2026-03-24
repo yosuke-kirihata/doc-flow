@@ -5,11 +5,6 @@ import { StatusBadge } from '../components/StatusBadge'
 import { NewDocumentButton } from '../components/NewDocumentButton'
 import { getPendingActionDocs } from '../lib/dashboard'
 
-const DOC_TYPE_LABEL: Record<string, string> = {
-  estimate: '工数見積書',
-  report: '作業報告書',
-}
-
 function SkeletonCard() {
   return (
     <div className="bg-white rounded-xl border border-gray-100 px-4 py-3 animate-pulse">
@@ -98,12 +93,9 @@ export function DashboardPage() {
                   >
                     <div className="flex items-center gap-3">
                       <span className="w-1 h-8 bg-blue-500 rounded-full shrink-0" />
-                      <div>
-                        <p className="font-medium text-gray-900 group-hover:text-blue-700 transition-colors">
-                          {doc.title}
-                        </p>
-                        <p className="text-xs text-gray-400 mt-0.5">{DOC_TYPE_LABEL[doc.doc_type] ?? doc.doc_type}</p>
-                      </div>
+                      <p className="font-medium text-gray-900 group-hover:text-blue-700 transition-colors">
+                        {doc.title}
+                      </p>
                     </div>
                     <div className="flex items-center gap-3">
                       <StatusBadge status={doc.status} />
@@ -130,7 +122,6 @@ export function DashboardPage() {
                         {doc.title}
                       </p>
                       <p className="text-xs text-gray-400 mt-0.5">
-                        {DOC_TYPE_LABEL[doc.doc_type] ?? doc.doc_type} ·{' '}
                         {new Date(doc.updated_at).toLocaleDateString('ja-JP')}
                       </p>
                     </div>

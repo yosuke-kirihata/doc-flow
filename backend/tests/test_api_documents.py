@@ -30,9 +30,8 @@ def create_doc(client, token, reviewer_id, approver_id):
     resp = client.post(
         "/api/documents",
         json={
-            "doc_type": "estimate",
             "title": "テスト見積書",
-            "form_data": {"items": ["作業A"]},
+            "description": "テスト用の書類です",
             "reviewer_id": reviewer_id,
             "approver_id": approver_id,
         },
@@ -50,7 +49,6 @@ class TestDocumentCreate:
     def test_creator_can_create_document(self, client, users):
         doc = create_doc(client, users["creator_token"], users["reviewer_id"], users["approver_id"])
         assert doc["status"] == "draft"
-        assert doc["doc_type"] == "estimate"
         assert doc["title"] == "テスト見積書"
         assert doc["revision"] == 0
 

@@ -1,23 +1,34 @@
 from datetime import datetime
-from typing import Any, Dict, List, Literal, Optional
+from typing import List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, field_validator
 
 
 class DocumentCreate(BaseModel):
-    doc_type: Literal["estimate", "report"]
     title: str
-    form_data: Dict[str, Any] = {}
+    description: Optional[str] = None
     reviewer_id: Optional[UUID] = None
     approver_id: Optional[UUID] = None
 
 
 class DocumentUpdate(BaseModel):
     title: Optional[str] = None
-    form_data: Optional[Dict[str, Any]] = None
+    description: Optional[str] = None
     reviewer_id: Optional[UUID] = None
     approver_id: Optional[UUID] = None
+
+
+class AttachmentResponse(BaseModel):
+    id: UUID
+    file_name: str
+    file_size: int
+    mime_type: str
+    uploaded_by: UUID
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
 
 
 class ApprovalHistoryResponse(BaseModel):
@@ -34,17 +45,16 @@ class ApprovalHistoryResponse(BaseModel):
 
 class DocumentResponse(BaseModel):
     id: UUID
-    doc_type: str
     title: str
+    description: Optional[str] = None
     status: str
     created_by: UUID
     reviewer_id: Optional[UUID] = None
     approver_id: Optional[UUID] = None
-    form_data: Dict[str, Any]
-    pdf_path: Optional[str] = None
     revision: int
     created_at: datetime
     updated_at: datetime
+    attachments: List[AttachmentResponse] = []
     approval_histories: List[ApprovalHistoryResponse] = []
     creator_name: Optional[str] = None
     reviewer_name: Optional[str] = None

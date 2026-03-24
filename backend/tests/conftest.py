@@ -27,6 +27,7 @@ from app.database import Base, get_db
 from app.main import app
 from app.models import user as user_models  # noqa: F401 – テーブル登録のためインポート
 from app.models import document as doc_models  # noqa: F401
+from app.models import attachment as attachment_models  # noqa: F401
 from app.models import approval as approval_models  # noqa: F401
 from app.models import notification as notif_models  # noqa: F401
 

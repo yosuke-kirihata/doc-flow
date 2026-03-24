@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user
 from app.models.user import User, UserRole
-from app.schemas.user import UserCreate, UserResponse, RoleUpdate
+from app.schemas.user import UserCreate, UserResponse, PublicUserResponse, RoleUpdate
 from app.utils.security import hash_password
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -17,19 +17,17 @@ def _require_approver(current_user: User):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="approver ロールが必要です")
 
 
-@router.get("", response_model=list[UserResponse])
+@router.get("", response_model=list[PublicUserResponse])
 def list_users(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     users = db.query(User).all()
     return [
-        UserResponse(
+        PublicUserResponse(
             id=u.id,
             name=u.name,
-            email=u.email,
             roles=[r.role for r in u.roles],
-            created_at=u.created_at,
         )
         for u in users
     ]

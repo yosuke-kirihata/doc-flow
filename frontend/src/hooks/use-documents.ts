@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import apiClient from '../lib/api-client'
-import type { Document } from '../types'
+import type { Attachment, Document } from '../types'
 
 export function useDocuments() {
   return useQuery<Document[]>({
@@ -28,8 +28,7 @@ export function useCreateDocument() {
   return useMutation({
     mutationFn: async (data: {
       title: string
-      doc_type: string
-      form_data: Record<string, unknown>
+      description: string | null
       reviewer_id: string | null
       approver_id: string | null
     }) => {
@@ -47,7 +46,7 @@ export function useUpdateDocument(id: string) {
   return useMutation({
     mutationFn: async (data: {
       title?: string
-      form_data?: Record<string, unknown>
+      description?: string | null
       reviewer_id?: string | null
       approver_id?: string | null
     }) => {
@@ -58,6 +57,51 @@ export function useUpdateDocument(id: string) {
       queryClient.invalidateQueries({ queryKey: ['documents', id] })
     },
   })
+}
+
+export function useUploadAttachment(docId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData()
+      formData.append('file', file)
+      const resp = await apiClient.post<Attachment>(
+        `/documents/${docId}/attachments`,
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      )
+      return resp.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['documents', docId] })
+    },
+  })
+}
+
+export function useDeleteAttachment(docId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (attachmentId: string) => {
+      await apiClient.delete(`/documents/${docId}/attachments/${attachmentId}`)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['documents', docId] })
+    },
+  })
+}
+
+export async function downloadAttachment(docId: string, attachmentId: string, fileName: string) {
+  const resp = await apiClient.get(`/documents/${docId}/attachments/${attachmentId}`, {
+    responseType: 'blob',
+  })
+  const url = URL.createObjectURL(resp.data as Blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
 }
 
 export function useSubmitDocument(id: string) {

@@ -19,7 +19,6 @@ from app.services.notification import NotificationService, NotificationSpec
 class FakeDocument:
     id: str = "doc-001"
     title: str = "工数見積書 #1"
-    doc_type: str = "estimate"
     created_by: str = "user-creator"
     reviewer_id: Optional[str] = "user-reviewer"
     approver_id: Optional[str] = "user-approver"

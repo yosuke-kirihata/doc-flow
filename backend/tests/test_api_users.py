@@ -21,6 +21,14 @@ class TestListUsers:
         resp = client.get("/api/users")
         assert resp.status_code == 401
 
+    def test_list_does_not_expose_email(self, client):
+        create_user(client, "Creator", "creator@test.com", "pass", ["creator"])
+        token = login(client, "creator@test.com", "pass")
+        resp = client.get("/api/users", headers=auth_header(token))
+        assert resp.status_code == 200
+        for user in resp.json():
+            assert "email" not in user
+
 
 class TestCreateUser:
     def test_approver_can_create_user(self, client):

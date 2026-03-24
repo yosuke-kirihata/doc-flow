@@ -14,6 +14,15 @@ class UserCreate(BaseModel):
     roles: List[Role]
 
 
+class PublicUserResponse(BaseModel):
+    id: UUID
+    name: str
+    roles: List[str]
+
+    class Config:
+        from_attributes = True
+
+
 class UserResponse(BaseModel):
     id: UUID
     name: str
